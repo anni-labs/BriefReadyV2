@@ -14,7 +14,7 @@ The idea is a desk at night. The page is ink-black and paper-cream, and colour i
 - **Six checks:** the page pins in place and walks through the six checks one by one as you scroll. The list on the left jumps to any check.
 - **Proof:** big numbers worked out live in the visitor's browser by the same tests as `tests.html`.
 - **Footer:** the team name, with the same letter animation.
-- **Easy to use:** a top bar and a numbered index (01 Try it, 02 How it works, 03 Proof, 04 Tests) reach every part from the first screen. Status is always written in words with an icon and an underline style, never colour alone. All the motion switches off for people who ask their device for less motion, and the page still reads with JavaScript turned off.
+- **Easy to use:** a top bar and a numbered index (01 Try it, 02 How it works, 03 Proof, 04 Coming soon, 05 Tests) reach every part from the first screen. Status is always written in words with an icon and an underline style, never colour alone. All the motion switches off for people who ask their device for less motion, and the page still reads with JavaScript turned off.
 
 ### Fonts (open source, bundled in the `fonts` folder)
 
@@ -110,7 +110,7 @@ Team members: add below what you changed or wrote yourselves after that, and kee
 - Member 3:
 - Member 4:
 
-## Test results (rules only, AI box unticked)
+## Test results for v5 (rules only, AI box unticked). v6 results are at the bottom of this file
 
 `testdata.js` holds 42 labelled requests. Every label was written by hand before the requests were run.
 
@@ -122,7 +122,7 @@ Team members: add below what you changed or wrote yourselves after that, and kee
 
 How to read this:
 - The word lists and rules (`words.js`, `rules.js`, `validator.js`) were then improved using only the practice requests, so the practice score is no longer a fair test. It is expected to be 100%.
-- The held-back set was not used for vocabulary. Its score went from 57% to 69%, which is the honest measure of how the rules do on new wording. No held-back request is fully right yet.
+- In v5 the held-back set was not used for vocabulary, so 57% to 69% was an honest measure. In v6 its failures were read while fixing the rules, so it is no longer a fair test (see the v6 section).
 - One fix was made after seeing a held-back request fail: "end of the month" was wrongly Confirmed (H07), so periods like that are now Unclear. That fix is worth 2 of the 15 extra checks, and H07 is no longer a clean test. The other 13 came from patterns found in the practice set.
 - Most remaining misses are a point the rules did not find. The site shows that clause as Not understood instead of guessing.
 - AI mode has not been scored yet. Team: tick "Use AI" on the live site, paste each practice and held-back request, and fill in the result here: _AI mode, practice: __ of 20 fully right. AI mode, held back: __ of 10 fully right._

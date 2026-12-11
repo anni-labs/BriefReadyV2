@@ -29,3 +29,8 @@
 
 ## v6.2
 - Removed the "Honest limits" panel from the How it works section of the landing page (and its unused CSS).
+
+## v6.3
+- Landing page proof numbers now come from all test sets (19 of 19 fake AI replies, 62 labelled requests), matching tests.html.
+- README: the v5 results section is labelled as v5; index list updated.
+- Checked in a real browser (desktop and phone width): review, merged repeat card, reject, restore, edit wording, brief, light theme, tests.html. No console errors. 1,500 random inputs through the engine: no crashes.
