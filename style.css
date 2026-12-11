@@ -485,9 +485,6 @@ summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
 }
 
 .ch-after-wrap { padding: 0 0 clamp(56px, 9vw, 110px); }
-.limits { padding: clamp(20px, 3vw, 32px); margin-top: clamp(28px, 4vw, 48px); }
-.limits h3 { margin-bottom: 4px; }
-.limits li { color: var(--muted); }
 .three { list-style: none; margin: clamp(28px, 4vw, 48px) 0 0; padding: 0; display: grid; gap: 0; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); border-top: 1px solid var(--line); counter-reset: s; }
 .three li { counter-increment: s; padding: 22px 22px 24px 0; }
 .three li::before { content: "0" counter(s); display: block; font-family: var(--mono); font-size: .8rem; letter-spacing: .12em; color: var(--muted); margin-bottom: 10px; }
@@ -536,3 +533,16 @@ summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
   .stat { flex-direction: column; gap: 4px; align-items: flex-start; padding: 12px 14px; }
   .stat .num { font-size: 2rem; }
 }
+
+/* ---- coming soon ---- */
+.soon-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+.soon-card { background: var(--surface); border: 1px dashed var(--line); border-radius: 12px; padding: 20px; display: grid; gap: 10px; align-content: start; }
+.soon-card h3 { margin: 0; font-family: var(--sans); font-size: 1.08rem; color: var(--ink); }
+.soon-card p { margin: 0; color: var(--muted); font-size: .95rem; line-height: 1.55; }
+.soon-top { display: flex; gap: 8px; flex-wrap: wrap; }
+.soon-tag, .soon-opt { font-family: var(--mono); font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; padding: 2px 9px; border-radius: 6px; }
+.soon-tag { background: var(--warn-bg); color: var(--warn-ink); }
+.soon-opt { background: var(--grey-bg); color: var(--grey-ink); }
+.soon-more { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 22px 0 0; }
+.soon-lead { color: var(--muted); font-size: .95rem; margin-right: 4px; }
+.soon-chip { border: 1px dashed var(--line); border-radius: 999px; padding: 4px 12px; font-size: .88rem; color: var(--ink); }

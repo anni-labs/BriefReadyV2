@@ -134,3 +134,35 @@ How to read this:
 - The AI step was tested against a pretend Gemini server, not a live key, because the helper that wrote it could not reach Google. Test it with your real key and tell the team what happens.
 - The tests were written by the same AI helper that wrote the rules, so they are not fully independent. Each member should add two or three requests of their own, written without looking at the rules.
 - Periods such as "end of the month" are now Unclear, but this was fixed after H07 failed, so H07 is not a clean test. Other loose phrases the word lists do not know are shown as Not understood.
+
+## v6 results (11 December 2026)
+
+Run `node scripts/ci-test.js` or open `tests.html`. Same code, your v5 versus v6:
+
+| Set | What it is | v5 | v6 |
+|---|---|---|---|
+| Starter (12) and Practice (20) | Used to build the rules | 100% | 100% |
+| Held-back H01 to H10 | Failures were read while fixing v6, so this is **diagnosis data now, not a fair test** | 89 of 129 checks (69%), 0 of 10 requests | 111 of 129 (86%), 4 of 10 |
+| V01 to V12 | Written before the v6 rules, but by the person fixing them, so they lean toward the bugs fixed | 72 of 102 (71%), 4 of 12 | 102 of 102, 12 of 12 |
+| **W01 to W08 (unseen-v6)** | Labelled before the last fixes, run once, nothing tuned afterwards | **51 of 75 (68%), 0 of 8** | **58 of 75 (77%), 1 of 8** |
+| Wrong "Confirmed" | A point that should have been Unclear | 3 | 0 |
+| Fake AI replies caught (incl. 5 prompt-injection cases) | | 14 of 14 | 19 of 19 |
+
+**The honest number is the W row.** Even it is optimistic because it was written by the person who wrote the fixes. Real accuracy needs 50 to 100 requests from people outside the team.
+
+### What v6 changed in the rules
+- "Keep the old logo", "do not touch the member login", "haath mat lagana" are now a constraint (Keep X as it is), not an exclusion such as "No login".
+- "Our designer / our volunteers / hamare volunteers photos bhej denge / we already have" now mean the client provides it (before, "our designer will give the logo" read as the builder providing it).
+- A budget with a ceiling is a budget: "not more than 40,000", "20 hazaar se zyada nahi", "ke andar", "tak". Units hazaar, hajar, hazar added.
+- "Pages: Home, Plans, Contact" is read as a page list and stays in one clause.
+- "We have 3 weeks" and "last date 20 January" are deadlines.
+- A deliverable keeps one describing word: "billing app", "booking website", "invitation video". "dukaan ke liye" is no longer an online store.
+- New vocabulary: software, animation, admission/application forms, works offline, script, songs/music, PDF, "no budget yet".
+
+### Known failures still open (found by W01 to W08, not fixed on purpose)
+- "Admin login" is claimed by the Login keyword first, so the word "admin" is lost.
+- Colour lists ("brown and cream"), "bright", "colourful", "dark theme", "12 slides", "stock photos" are not understood.
+- Verbs such as "book tutors" and "pay inside the app" are not read as features unless the exact keyword appears.
+- "Maine le li hai" and similar are not read as the client providing something.
+- Background-only clauses ("Two or three options please") appear as Not understood.
+- AI mode has still not been scored (see the table above for the empty line to fill in).

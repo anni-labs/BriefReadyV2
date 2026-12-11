@@ -124,9 +124,10 @@
       return { index: f.index, end: f.end, text: text.slice(f.index, f.end) };
     });
   };
-  BR.BUDGET_RE_SRC = '(?:₹|\\b(?:rs|inr|usd)\\.?|\\$|€)\\s*\\d[\\d,]*(?:\\.\\d+)?\\s*(?:k|lakhs?|lacs?|thousand|crore)?\\b'
-    + '|\\b\\d[\\d,]*(?:\\.\\d+)?\\s*(?:k|lakhs?|lacs?|thousand)?\\s*(?:rs|rupees?|inr|usd|dollars?)\\b'
-    + '|\\bbudget\\b[^.,;!?]{0,25}?\\d[\\d,]*(?:\\.\\d+)?\\s*(?:k|lakhs?|lacs?|thousand)?';
+  BR.BUDGET_RE_SRC = '(?:₹|\\b(?:rs|inr|usd)\\.?|\\$|€)\\s*\\d[\\d,]*(?:\\.\\d+)?\\s*(?:k|lakhs?|lacs?|thousand|hazaar|hajar|hazar|crore|crore)?\\b'
+    + '|\\b\\d[\\d,]*(?:\\.\\d+)?\\s*(?:k|lakhs?|lacs?|thousand|hazaar|hajar|hazar|crore)?\\s*(?:rs|rupees?|inr|usd|dollars?)\\b'
+    + '|\\bbudget\\b[^.,;!?]{0,25}?\\d[\\d,]*(?:\\.\\d+)?\\s*(?:k|lakhs?|lacs?|thousand|hazaar|hajar|hazar|crore)?';
+  BR.BUDGET_RE_SRC = '(?:' + BR.BUDGET_RE_SRC + ')(?:\\s+(?:se\\s+(?:zyada|jyada|jyaada)\\s+(?:nahi|nahin|nhi)|se\\s+upar\\s+(?:nahi|nahin|nhi)|se\\s+kam|ke\\s+andar|tak)(?:\\s+(?:hai|hain))?)?';
 
   /* ---------- helpers ---------- */
   BR.isFiller = function (text) {
@@ -203,7 +204,7 @@
       return true;
     }
     var maskedText = BR.maskAdditiveNegations(text);
-    var neg = BR.NEGATION_RE.test(maskedText);
+    var neg = BR.NEGATION_RE.test(maskedText) && !BR.CAP_NEG_RE.test(maskedText); // "not more than 40,000" is a ceiling, not an exclusion
     if (neg) {
       // Split at contrastive/additive pivots after the real negation: "Not a blog, just my projects" or "No login, we also need a contact form"
       var pivotRe = /\b(?:just|only|sirf|but|lekin|magar|instead|rather)\b|\s*,\s*(?=(?:we|i|you|client)?\s*(?:also\s+)?(?:need|want|add|include|require|must|chahiye)\b)/i;
@@ -226,7 +227,12 @@
         if (seenLabels[def.label]) continue;
         if (!claim(m.index, m.index + m[0].length)) continue;
         seenLabels[def.label] = true;
-        kws.push({ def: def, text: m[0], index: m.index, end: m.index + m[0].length });
+        var kw = { def: def, text: m[0], index: m.index, end: m.index + m[0].length };
+        if (def.modifier) { // "billing app", "booking website": one describing word in front stays in the quote
+          var pm = /\b([A-Za-z]{3,})\s+$/.exec(text.slice(0, m.index));
+          if (pm && BR.isModifierWord(pm[1])) { kw.qStart = m.index - pm[0].length; kw.qText = text.slice(kw.qStart, kw.end); }
+        }
+        kws.push(kw);
       }
     });
 
@@ -241,6 +247,21 @@
       }
     });
 
+    // a deliverable that sits inside a longer described one ("invitation" inside "invitation video") is not a second deliverable
+    kws = kws.filter(function (k) { return !(k.def.cat === 'deliverable' && k.qText == null && kws.some(function (o) { return o !== k && o.qText != null && k.index >= o.qStart && k.end <= o.end; })); });
+
+    // "keep the old logo", "do not touch the member login": the client wants it kept as it is. This is a constraint, never an exclusion.
+    if (BR.PRESERVE_RE.test(text)) {
+      if (kws.length) {
+        kws.forEach(function (k) {
+          pts.push({ category: 'constraint', meaning: 'Keep ' + (k.def.withQuote ? k.text.toLowerCase() : k.def.label.toLowerCase()) + ' as it is', quotes: [trimmed], pos: k.index });
+        });
+      } else {
+        pts.push({ category: 'constraint', meaning: 'Keep as it is: ' + trimmed, quotes: [trimmed], pos: 0 });
+      }
+      kws = [];
+    }
+
     // Hindi "definition of done" ("jab tak aap test na kar lo, kaam khatam nahi maana jayega") counts whether or not the clause has a negation
     var doneHi = BR.DONE_HI_RE.test(text);
     var forNow = BR.FOR_NOW_RE.test(text);
@@ -248,7 +269,7 @@
     var posKws = [];
 
     kws.forEach(function (k) {
-      var isNegated = neg && (negatesLocally(maskedText, k) || (!kws.some(function (x) { return negatesLocally(maskedText, x); }) && (k.def.cat !== 'deliverable' || negatesDirectly(maskedText, k))));
+      var isNegated = neg && !k.def.keepNeg && (negatesLocally(maskedText, k) || (!kws.some(function (x) { return negatesLocally(maskedText, x); }) && (k.def.cat !== 'deliverable' || negatesDirectly(maskedText, k))));
       if (isNegated) {
         if (k.def.cat === 'deliverable' && !negatesDirectly(maskedText, k)) return; // "Not a big website" is not "no website"
         var name = k.def.withQuote ? k.text.toLowerCase() : k.def.label.toLowerCase();
@@ -274,8 +295,10 @@
     if (posKws.length || !neg) {
       posKws.forEach(function (k) {
         var meaning = k.def.label;
-        if (k.def.withQuote) meaning = k.def.label === 'Page count' ? k.text.replace(/^\w/, function (c) { return c.toUpperCase(); }) : k.def.label + ': ' + k.text;
-        var pt = { category: k.def.cat, meaning: meaning, quotes: [k.text], pos: k.index, web: !!k.def.web };
+        if (k.def.withQuote) meaning = (k.def.label === 'Page count' || k.def.label === 'Pages listed') ? k.text.replace(/^\w/, function (c) { return c.toUpperCase(); }) : k.def.label + ': ' + k.text;
+        var quoteText = k.qText != null ? k.qText : k.text, startAt = k.qText != null ? k.qStart : k.index;
+        if (k.qText != null) meaning = quoteText.replace(/^\w/, function (c) { return c.toUpperCase(); });
+        var pt = { category: k.def.cat, meaning: meaning, quotes: [quoteText], pos: startAt, web: !!k.def.web };
         if (k.def.cat === 'deliverable' && !deliverable) deliverable = { pt: pt, k: k };
         pts.push(pt);
       });
@@ -296,8 +319,9 @@
         if (span && claim(span[0], span[1])) {
           var q = text.slice(span[0], span[1]);
           deliverable.pt.meaning = deliverable.pt.meaning + ' for ' + label.toLowerCase();
-          deliverable.pt.quotes = deliverable.k.index < span[0] ? [deliverable.k.text, q] : [q, deliverable.k.text];
-          deliverable.pt.pos = Math.min(deliverable.k.index, span[0]);
+          var dq = deliverable.pt.quotes[0], dpos = deliverable.pt.pos;
+          deliverable.pt.quotes = dpos < span[0] ? [dq, q] : [q, dq];
+          deliverable.pt.pos = Math.min(dpos, span[0]);
         }
       }
       if (!neg) {
@@ -398,7 +422,10 @@
     var out = [], cur = segs[0];
     for (var i = 1; i < segs.length; i++) {
       var left = text.slice(cur[0], cur[1]), right = text.slice(segs[i][0], segs[i][1]), w = delims[i - 1], split;
-      if (w === ',') split = (meaningful(right, extraTerms) || BR.CUE_RE.test(right)) && !ownerOnly(right, extraTerms);
+      if (w === ',') {
+        split = (meaningful(right, extraTerms) || BR.CUE_RE.test(right)) && !ownerOnly(right, extraTerms);
+        if (split && /\bpages?\s*(?::|are|needed|required|chahiye|will be)\s*:?\s*[A-Za-z]/i.test(left) && !BR.CUE_RE.test(right)) split = false; // "Pages needed: Menu, Gallery, Contact" is one list
+      }
       else if (w === 'and' || w === 'aur') {
         split = meaningful(left, extraTerms) && meaningful(right, extraTerms) && BR.CUE_RE.test(right) && (!BR.hasNegation(left) || BR.CUE_RE.test(left));
       } else split = true;

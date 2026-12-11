@@ -340,6 +340,7 @@
     if (p.edited) head.push(el('span', { class: 'badge', text: 'Wording edited' }));
     if (p.source === 'ai') head.push(el('span', { class: 'badge', text: 'Proposed by AI, checked by code' }));
     if (p.approvedByUser) head.push(el('span', { class: 'badge', text: 'Confirmed by you' }));
+    if (p.repeats > 1) head.push(el('span', { class: 'badge', text: 'Mentioned ' + p.repeats + ' times', title: 'The client said this in more than one sentence. It is shown once.' }));
     var body = [el('div', { class: 'pt-head' }, head)];
 
     if (state.editingId === p.id && !removed) {

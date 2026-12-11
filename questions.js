@@ -23,13 +23,42 @@
   /* ---------- the view: the checked points, plus whatever the person changed by hand ----------
      edits = { removed: {pointId: true}, meanings: {pointId: 'new text'}, approved: {pointId: true}, added: [point, ...] }
      Added points are marked source 'user' and are never shown as something the client said. */
+  /* Two points that say the same thing (the client wrote "website" in three sentences) are one requirement.
+     Vague words keep their own cards, because "simple" and "modern" are two different things to ask about. */
+  BR.dedupeKey = function (p) {
+    var m = BR.normalize(p.meaning).replace(/[^a-z0-9\u0900-\u097f ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    var k = p.category + '|' + m;
+    if (p.category === 'vague') k += '|' + (p.quotes || []).map(BR.normalize).join('+');
+    return k;
+  };
+
   BR.makeView = function (review, edits) {
     edits = edits || {};
     var removed = edits.removed || {}, meanings = edits.meanings || {}, approved = edits.approved || {}, added = edits.added || [];
-    var points = [], removedPoints = [];
+    var points = [], removedPoints = [], hiddenRepeats = [];
+    // group repeats; the card we keep is the one that needs no approval, then the first in the request
+    var groups = {}, order = [];
+    review.points.forEach(function (p, i) {
+      var k = BR.dedupeKey(p);
+      if (!groups[k]) { groups[k] = []; order.push(k); }
+      groups[k].push({ p: p, i: i });
+    });
+    var repOf = {}, repeatsOf = {};
+    order.forEach(function (k) {
+      var g = groups[k].slice().sort(function (a, b) { return (a.p.needsApproval ? 1 : 0) - (b.p.needsApproval ? 1 : 0) || a.i - b.i; });
+      g.forEach(function (x) { repOf[x.p.id] = g[0].p.id; });
+      repeatsOf[g[0].p.id] = g.slice(1).map(function (x) { return x.p; });
+    });
     review.points.forEach(function (p) {
+      var rep = repOf[p.id];
+      if (rep !== p.id) { // a repeat: it follows its card (hidden when that card is rejected) but still counts for clause coverage
+        if (!removed[rep]) hiddenRepeats.push(clonePoint(p));
+        return;
+      }
       if (removed[p.id]) { removedPoints.push(clonePoint(p)); return; }
       var q = clonePoint(p);
+      var more = repeatsOf[p.id] || [];
+      if (more.length) { q.repeats = more.length + 1; q.alsoClauses = more.map(function (x) { return x.clause; }); }
       if (typeof meanings[p.id] === 'string' && meanings[p.id].trim() && meanings[p.id] !== p.meaning) {
         q.meaning = meanings[p.id].trim();
         q.edited = true;
@@ -46,7 +75,7 @@
     BR.label(points, review.clauses || [], approved);
 
     var webish = BR.isWebish(points);
-    var coverage = BR.coverage(review.clauses || [], points);
+    var coverage = BR.coverage(review.clauses || [], points.concat(hiddenRepeats));
     var checklist = BR.checklist(points, webish);
     return {
       mode: review.mode, text: review.text, clauses: review.clauses || [], points: points, removedPoints: removedPoints,

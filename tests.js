@@ -93,7 +93,7 @@
     });
 
     check('R02', 'Holds ungrounded AI paraphrase as Unclear until human confirms', function () {
-      var pts = [{ clause: 1, category: 'deliverable', meaning: 'Website with animations', quotes: ['website'], source: 'ai' }];
+      var pts = [{ clause: 1, category: 'deliverable', meaning: 'Website with gradients', quotes: ['website'], source: 'ai' }];
       var rev = BR.review('Build a website for my bakery.', pts);
       var unclearFirst = rev.points.length === 1 && rev.points[0].status === 'unclear' && rev.points[0].needsApproval;
       var approvedView = BR.makeView(rev, { approved: { [rev.points[0].id]: true } });
@@ -149,7 +149,27 @@
       var topKeys = qs.slice(0, 4).map(function (q) { return q.key; });
       var applied = BR.applyClientAnswers(view, '1B, 2A, 3 Rs 15000', 1);
       var nextView = BR.makeView(rev, { added: applied.added });
-      return {
+      check('R09', 'The same requirement written in several sentences is shown once (rules mode)', function () {
+      var rev = BR.review('I need a website. The website must look modern. Please make the website fast.');
+      var view = BR.makeView(rev, {});
+      var sites = view.points.filter(function (p) { return p.category === 'deliverable' && /website/i.test(p.meaning); });
+      var cov = view.coverage.filter(function (c) { return c.state === 'not-understood'; }).length;
+      return { ok: sites.length === 1 && sites[0].repeats === 3 && cov === 0, detail: sites.length + ' website card(s), repeats=' + (sites[0] && sites[0].repeats) + ', not-understood clauses=' + cov };
+    });
+
+    check('R10', 'Repeated AI points collapse to one card; rejecting it removes all of them; vague words stay separate', function () {
+      var T = 'I need a website. The website must look simple. Also a modern website.';
+      var mk = function (clause) { return { clause: clause, category: 'deliverable', meaning: 'Website', quotes: ['website'], source: 'ai' }; };
+      var rev = BR.review(T, [mk(1), mk(2), mk(3)]);
+      var v1 = BR.makeView(rev, {});
+      var one = v1.points.filter(function (p) { return p.category === 'deliverable'; });
+      var removed = {}; removed[one[0].id] = true;
+      var v2 = BR.makeView(rev, { removed: removed });
+      var vague = BR.makeView(BR.review(T), {}).points.filter(function (p) { return p.category === 'vague'; }).length;
+      return { ok: one.length === 1 && one[0].repeats === 3 && v2.points.filter(function (p) { return p.category === 'deliverable'; }).length === 0 && vague === 2, detail: 'cards=' + one.length + ', vague=' + vague };
+    });
+
+    return {
         ok: topKeys.indexOf('pages') !== -1 && topKeys.indexOf('budget') !== -1 && nextView.readiness.confirmed > view.readiness.confirmed,
         detail: 'top=' + topKeys.join(',') + ' readiness=' + view.readiness.percent + '%->' + nextView.readiness.percent + '%'
       };

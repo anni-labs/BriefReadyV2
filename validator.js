@@ -209,7 +209,8 @@
     var quoteJoined = p.quotes.join(' ');
     var quoteNeg = p.quotes.some(function (q) { return hasEffectiveNegation(q); });
     if (p.category === 'exclusion' && !quoteNeg) return 'an exclusion must quote the negation as well';
-    if (NEGATION_CHECKED.indexOf(p.category) !== -1) {
+    var affirmed = p.quotes.some(function (q) { return BR.isAffirmedNegation && BR.isAffirmedNegation(q); }); // "keep the old logo", "bina internet ke": the negation protects, not excludes
+    if (NEGATION_CHECKED.indexOf(p.category) !== -1 && !affirmed) {
       if (quoteNeg) return 'a negated quote cannot be a requirement';
       var localNeg = p.quotes.some(function (q) { return quoteUnderClauseNegation(cl.redacted, q); });
       if (localNeg) return 'the clause is negated but the quote leaves the negation out';
